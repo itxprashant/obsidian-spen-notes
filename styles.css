@@ -1,0 +1,1388 @@
+/* ==========================================================================
+   S Pen Notes — Samsung Notes / One UI-inspired styling for Obsidian
+   Works cleanly on Galaxy Tab S10 Lite (Android WebView) & Desktop (Linux)
+   ========================================================================== */
+
+.spen-view-host {
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+.spen-root {
+  --spen-surface: rgba(255, 255, 255, 0.92);
+  --spen-surface-solid: #ffffff;
+  --spen-border: rgba(15, 23, 42, 0.1);
+  --spen-shadow: 0 10px 30px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --spen-fg: #111827;
+  --spen-muted: #64748b;
+  --spen-accent: #2563eb;
+  --spen-accent-soft: rgba(37, 99, 235, 0.13);
+  --spen-hover: rgba(15, 23, 42, 0.06);
+  --spen-danger: #dc2626;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.theme-dark .spen-root {
+  --spen-surface: rgba(32, 34, 41, 0.92);
+  --spen-surface-solid: #23252c;
+  --spen-border: rgba(255, 255, 255, 0.11);
+  --spen-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --spen-fg: #f1f5f9;
+  --spen-muted: #94a3b8;
+  --spen-accent: #60a5fa;
+  --spen-accent-soft: rgba(96, 165, 250, 0.2);
+  --spen-hover: rgba(255, 255, 255, 0.08);
+  --spen-danger: #f87171;
+}
+
+/* ---- Viewport & Canvases ---- */
+.spen-viewport {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.spen-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.spen-base-canvas {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.spen-live-canvas {
+  z-index: 2;
+}
+
+/* Hard reset against Obsidian Mobile's global button/svg defaults */
+.spen-root button {
+  box-shadow: none !important;
+  font-family: inherit;
+  line-height: 1;
+  min-width: 0;
+  min-height: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.spen-root svg {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.spen-header-slot {
+  flex: 0 0 auto;
+  z-index: 15;
+}
+
+/* ---- Slim One UI Top Header ---- */
+.spen-header {
+  position: relative;
+  z-index: 15;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--spen-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--spen-border);
+  color: var(--spen-fg);
+}
+
+.spen-header-left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+
+.spen-title-input {
+  width: 100%;
+  max-width: 320px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--spen-fg) !important;
+  font-size: 15px !important;
+  font-weight: 650 !important;
+  padding: 4px 8px !important;
+  border-radius: 10px !important;
+  outline: none !important;
+  text-overflow: ellipsis;
+}
+
+.spen-title-input:focus {
+  background: var(--spen-hover) !important;
+}
+
+.spen-header-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.spen-root button.spen-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  max-width: 36px;
+  min-height: 36px;
+  max-height: 36px;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--spen-fg) !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: background 0.14s ease, transform 0.1s ease, color 0.14s ease;
+}
+
+.spen-root button.spen-icon-btn svg {
+  width: 19px !important;
+  height: 19px !important;
+  color: inherit !important;
+}
+
+.spen-root button.spen-icon-btn:hover:not(:disabled) {
+  background: var(--spen-hover) !important;
+}
+
+.spen-root button.spen-icon-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.spen-root button.spen-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.spen-root button.spen-icon-btn.is-active {
+  background: var(--spen-accent-soft) !important;
+  color: var(--spen-accent) !important;
+}
+
+/* ---- Floating Draggable Samsung Notes Pen Toolbar ---- */
+.spen-toolbar-dock {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 8px;
+  border-radius: 24px;
+  background: var(--spen-surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--spen-border);
+  box-shadow: var(--spen-shadow);
+  color: var(--spen-fg);
+  transition: box-shadow 0.15s ease;
+  touch-action: none;
+}
+
+.spen-toolbar-dock.is-dragging {
+  opacity: 0.92;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.25);
+}
+
+.spen-toolbar-dock.is-locked {
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.spen-status-pill.is-locked {
+  color: var(--spen-accent);
+  border-color: var(--spen-accent);
+  cursor: default;
+}
+
+.spen-toolbar-dock.dock-top {
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.spen-toolbar-dock.dock-bottom {
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.spen-toolbar-dock.dock-left {
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  padding: 8px 5px;
+}
+
+.spen-toolbar-dock.dock-right {
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  padding: 8px 5px;
+}
+
+.spen-toolbar-dock.dock-floating {
+  transform: none;
+}
+
+.spen-toolbar-dock.is-collapsed {
+  right: 16px;
+  bottom: 58px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.spen-fab-expand {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--spen-border);
+  background: var(--spen-accent);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--spen-shadow);
+  cursor: pointer;
+}
+
+.spen-fab-expand svg {
+  width: 22px;
+  height: 22px;
+}
+
+.spen-dock-grip {
+  width: 20px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--spen-muted);
+  cursor: grab;
+  opacity: 0.65;
+  touch-action: none;
+}
+
+.spen-dock-grip svg {
+  width: 15px;
+  height: 15px;
+}
+
+.dock-left .spen-dock-grip,
+.dock-right .spen-dock-grip {
+  width: 30px;
+  height: 18px;
+  transform: rotate(90deg);
+}
+
+.spen-root button.spen-tool-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 15px !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--spen-fg) !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+.spen-root button.spen-tool-btn svg {
+  width: 20px !important;
+  height: 20px !important;
+  color: inherit !important;
+}
+
+.spen-root button.spen-tool-btn:hover {
+  background: var(--spen-hover) !important;
+}
+
+.spen-root button.spen-tool-btn:active {
+  transform: scale(0.92);
+}
+
+.spen-root button.spen-tool-btn.is-active {
+  background: var(--spen-accent-soft) !important;
+  color: var(--spen-accent) !important;
+}
+
+.spen-tool-dot {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 3.5px;
+  border-radius: 99px;
+  pointer-events: none;
+  border: 0.5px solid rgba(128, 128, 128, 0.25);
+}
+
+.spen-dock-sep {
+  width: 1px;
+  height: 22px;
+  margin: 0 3px;
+  background: var(--spen-border);
+}
+
+.dock-left .spen-dock-sep,
+.dock-right .spen-dock-sep {
+  width: 22px;
+  height: 1px;
+  margin: 3px 0;
+}
+
+.spen-quick-colors {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 3px;
+}
+
+.dock-left .spen-quick-colors,
+.dock-right .spen-quick-colors {
+  flex-direction: column;
+  padding: 3px 0;
+}
+
+.spen-root button.spen-quick-color-dot {
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  max-width: 22px !important;
+  min-height: 22px !important;
+  max-height: 22px !important;
+  border-radius: 50% !important;
+  border: 2px solid transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18) !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.spen-root button.spen-quick-color-dot.is-light-swatch {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28) !important;
+}
+
+.spen-root button.spen-quick-color-dot.is-active {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 2px var(--spen-surface-solid), 0 0 0 4px var(--spen-accent) !important;
+}
+
+.spen-root button.spen-color-swatch {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  max-width: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  border-radius: 50% !important;
+  border: 2px solid transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16) !important;
+  transition: transform 0.12s ease;
+}
+
+.spen-root button.spen-color-swatch.is-light-swatch {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28) !important;
+}
+
+.spen-root button.spen-color-swatch.is-active {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--spen-surface-solid), 0 0 0 4px var(--spen-accent) !important;
+}
+
+.spen-dock-mini-btn {
+  width: 32px;
+  height: 32px;
+  opacity: 0.72;
+}
+
+/* ---- Popovers ---- */
+.spen-popover {
+  position: absolute;
+  z-index: 35;
+  width: 326px;
+  max-width: calc(100% - 20px);
+  max-height: calc(100% - 80px);
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--spen-surface-solid);
+  border: 1px solid var(--spen-border);
+  box-shadow: var(--spen-shadow);
+  color: var(--spen-fg);
+}
+
+.spen-popover.is-hidden {
+  display: none;
+}
+
+.spen-pop-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--spen-fg);
+  margin-bottom: 10px;
+}
+
+.spen-pop-subtitle {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--spen-muted);
+  margin: 12px 0 6px;
+}
+
+.spen-pop-sep {
+  height: 1px;
+  background: var(--spen-border);
+  margin: 8px 0;
+}
+
+.spen-pop-footer {
+  margin-top: 12px;
+  display: flex;
+  justify-content: stretch;
+  gap: 8px;
+}
+
+.spen-empty-hint {
+  font-size: 12px;
+  color: var(--spen-muted);
+  line-height: 1.45;
+}
+
+/* Pen Nib Cards */
+.spen-nib-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.spen-nib-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 2px 5px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: var(--spen-hover);
+  color: var(--spen-fg);
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.spen-nib-btn.is-active {
+  border-color: var(--spen-accent);
+  background: var(--spen-accent-soft);
+  transform: translateY(-2px);
+}
+
+.spen-nib-svg {
+  width: 28px;
+  height: 36px;
+}
+
+.spen-nib-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* Live stroke preview */
+.spen-stroke-preview {
+  width: 100%;
+  height: 54px;
+  border-radius: 14px;
+  background: rgba(148, 163, 184, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.spen-stroke-preview canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* Sliders */
+.spen-slider-row {
+  margin: 8px 0;
+}
+
+.spen-slider-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--spen-fg);
+  margin-bottom: 4px;
+}
+
+.spen-slider-val {
+  color: var(--spen-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.spen-slider {
+  width: 100%;
+  accent-color: var(--spen-accent);
+  cursor: pointer;
+}
+
+/* Color Swatches */
+.spen-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.spen-color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  transition: transform 0.12s ease;
+}
+
+.spen-color-swatch.is-light-swatch {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.spen-color-swatch.is-active {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--spen-surface-solid), 0 0 0 4px var(--spen-accent);
+}
+
+.spen-color-picker-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.spen-color-picker-btn input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+/* Segmented control */
+.spen-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--spen-hover);
+  margin-bottom: 10px;
+}
+
+.spen-segmented button {
+  border: none;
+  border-radius: 9px;
+  padding: 7px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--spen-muted);
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+.spen-segmented button.is-active {
+  background: var(--spen-surface-solid);
+  color: var(--spen-fg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Menu items & toggles */
+.spen-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--spen-fg);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: none !important;
+}
+
+.spen-menu-item:hover {
+  background: var(--spen-hover);
+}
+
+.spen-menu-icon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  color: var(--spen-muted);
+}
+
+.spen-menu-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.spen-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 6px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.spen-toggle-row:hover {
+  background: var(--spen-hover);
+}
+
+.spen-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.spen-switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 99px;
+  border: none;
+  padding: 0;
+  background: rgba(148, 163, 184, 0.45);
+  cursor: pointer;
+  transition: background 0.16s ease;
+  box-shadow: none !important;
+}
+
+.spen-switch.is-on {
+  background: var(--spen-accent);
+}
+
+.spen-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.16s ease;
+}
+
+.spen-switch.is-on .spen-switch-thumb {
+  transform: translateX(16px);
+}
+
+/* Pill buttons */
+.spen-pill-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 14px;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+.spen-pill-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.spen-pill-btn.is-primary {
+  background: var(--spen-accent-soft);
+  color: var(--spen-accent);
+}
+
+.spen-pill-btn.is-danger {
+  background: rgba(220, 38, 38, 0.11);
+  color: var(--spen-danger);
+}
+
+/* Favorites Grid */
+.spen-fav-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.spen-fav-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px 6px;
+  border-radius: 14px;
+  background: var(--spen-hover);
+  cursor: pointer;
+}
+
+.spen-fav-icon .spen-nib-svg {
+  width: 24px;
+  height: 32px;
+}
+
+.spen-hl-chip {
+  display: block;
+  width: 22px;
+  height: 28px;
+  border-radius: 6px;
+}
+
+.spen-fav-meta {
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--spen-muted);
+  margin-top: 2px;
+}
+
+.spen-fav-del {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--spen-surface-solid);
+  color: var(--spen-muted);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2) !important;
+  cursor: pointer;
+}
+
+.spen-fav-del svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* Template Picker */
+.spen-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.spen-tpl-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1.5px solid var(--spen-border);
+  background: transparent;
+  color: var(--spen-fg);
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+.spen-tpl-card.is-active {
+  border-color: var(--spen-accent);
+  background: var(--spen-accent-soft);
+}
+
+.spen-tpl-thumb {
+  width: 100%;
+  height: 44px;
+  border-radius: 6px;
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.spen-tpl-label {
+  font-size: 10px;
+  font-weight: 600;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.tpl-ruled-narrow {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 6px, rgba(30, 41, 59, 0.2) 6px 7px);
+}
+.tpl-ruled-medium {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 9px, rgba(30, 41, 59, 0.2) 9px 10px);
+}
+.tpl-ruled-wide {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 13px, rgba(30, 41, 59, 0.2) 13px 14px);
+}
+.tpl-ruled-margin {
+  background-image:
+    linear-gradient(to right, transparent 0 14px, rgba(239, 68, 68, 0.45) 14px 15px, transparent 15px),
+    repeating-linear-gradient(to bottom, transparent 0 9px, rgba(30, 41, 59, 0.2) 9px 10px);
+}
+.tpl-grid-small {
+  background-image:
+    linear-gradient(to right, rgba(30, 41, 59, 0.15) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.15) 1px, transparent 1px);
+  background-size: 7px 7px;
+}
+.tpl-grid-medium {
+  background-image:
+    linear-gradient(to right, rgba(30, 41, 59, 0.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.18) 1px, transparent 1px);
+  background-size: 11px 11px;
+}
+.tpl-grid-engineering {
+  background-image:
+    linear-gradient(to right, rgba(30, 41, 59, 0.26) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.26) 1px, transparent 1px),
+    linear-gradient(to right, rgba(30, 41, 59, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px, 20px 20px, 4px 4px, 4px 4px;
+}
+.tpl-dotted {
+  background-image: radial-gradient(rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+  background-size: 9px 9px;
+}
+.tpl-cornell {
+  background-image:
+    linear-gradient(to bottom, transparent 0 9px, rgba(59, 130, 246, 0.5) 9px 10px, transparent 10px 33px, rgba(59, 130, 246, 0.5) 33px 34px, transparent 34px),
+    linear-gradient(to right, transparent 0 18px, rgba(59, 130, 246, 0.5) 18px 19px, transparent 19px);
+}
+.tpl-checklist {
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 11px, rgba(30, 41, 59, 0.2) 11px 12px);
+}
+
+/* ---- Status Pill (Page # & Zoom) ---- */
+.spen-status-pill {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--spen-surface);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--spen-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  color: var(--spen-fg);
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.spen-save-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--spen-accent);
+  animation: spen-pulse 1s ease-in-out infinite;
+}
+
+@keyframes spen-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ---- Page Sorter Drawer ---- */
+.spen-page-sorter {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  bottom: 0;
+  width: 210px;
+  max-width: 70%;
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  background: var(--spen-surface-solid);
+  border-left: 1px solid var(--spen-border);
+  box-shadow: var(--spen-shadow);
+}
+
+.spen-page-sorter.is-hidden {
+  display: none;
+}
+
+.spen-sorter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 8px 14px;
+  border-bottom: 1px solid var(--spen-border);
+}
+
+.spen-sorter-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.spen-sorter-head-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.spen-sorter-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.spen-thumb-card {
+  border-radius: 12px;
+  padding: 6px;
+  border: 2px solid transparent;
+  background: var(--spen-hover);
+  cursor: pointer;
+}
+
+.spen-thumb-card.is-active {
+  border-color: var(--spen-accent);
+  background: var(--spen-accent-soft);
+}
+
+.spen-thumb-canvas {
+  display: block;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.spen-thumb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 5px;
+  padding: 0 2px;
+}
+
+.spen-thumb-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--spen-muted);
+}
+
+.spen-thumb-btns {
+  display: flex;
+  gap: 2px;
+}
+
+.spen-thumb-btns button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--spen-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+.spen-thumb-btns button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.spen-thumb-btns button:hover {
+  background: var(--spen-hover);
+}
+
+.spen-thumb-btns button.is-danger {
+  color: var(--spen-danger);
+}
+
+/* ---- Selection Floating Mini Bar ---- */
+.spen-selection-bar {
+  position: absolute;
+  z-index: 25;
+  padding: 5px 7px;
+  border-radius: 16px;
+  background: var(--spen-surface-solid);
+  border: 1px solid var(--spen-border);
+  box-shadow: var(--spen-shadow);
+}
+
+.spen-selection-bar.is-hidden {
+  display: none;
+}
+
+.spen-sel-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.spen-sel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--spen-fg);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+.spen-sel-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.spen-sel-btn:hover {
+  background: var(--spen-hover);
+}
+
+.spen-sel-btn.is-danger {
+  color: var(--spen-danger);
+}
+
+.spen-sel-color-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444);
+}
+
+.spen-sel-colors {
+  display: flex;
+  gap: 6px;
+  padding: 7px 2px 2px;
+  border-top: 1px solid var(--spen-border);
+  margin-top: 5px;
+}
+
+.spen-sel-colors.is-hidden {
+  display: none;
+}
+
+/* ---- Inline Text Box / Sticky Note Editor ---- */
+.spen-text-editor-wrap {
+  position: absolute;
+  z-index: 40;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--spen-surface-solid);
+  border: 1.5px solid var(--spen-accent);
+  box-shadow: var(--spen-shadow);
+}
+
+.spen-text-editor-wrap.is-sticky {
+  border-radius: 12px;
+}
+
+.spen-text-editor-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.theme-dark .spen-text-editor-wrap:not(.is-sticky) .spen-text-editor-bar {
+  color: #f1f5f9;
+}
+
+.spen-text-editor-bar button {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.2);
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+.spen-text-editor-bar button.is-active {
+  background: var(--spen-accent-soft);
+  color: var(--spen-accent);
+}
+
+.spen-text-editor-bar button.is-done {
+  margin-left: auto;
+  background: var(--spen-accent);
+  color: #ffffff;
+}
+
+.spen-text-editor-input {
+  width: 100%;
+  min-height: 68px;
+  border: none !important;
+  outline: none !important;
+  resize: both;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 4px !important;
+  line-height: 1.42;
+}
+
+/* Also guard other popover/drawer buttons against Obsidian Mobile defaults */
+.spen-root button.spen-fab-expand {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1px solid var(--spen-border) !important;
+  background: var(--spen-accent) !important;
+  color: #ffffff !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--spen-shadow) !important;
+  cursor: pointer;
+}
+
+.spen-root button.spen-nib-btn {
+  height: auto !important;
+  min-height: 62px !important;
+  padding: 7px 2px 6px !important;
+  background: var(--spen-hover) !important;
+  color: var(--spen-fg) !important;
+  gap: 3px;
+}
+
+.spen-root button.spen-nib-btn svg.spen-nib-svg {
+  width: 24px !important;
+  height: 30px !important;
+}
+
+.spen-root .spen-nib-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.spen-root button.spen-nib-btn.is-active {
+  border-color: var(--spen-accent) !important;
+  background: var(--spen-accent-soft) !important;
+}
+
+/* Crisp One UI range slider (overrides Obsidian's chunky purple vertical thumb!) */
+.spen-root input[type="range"].spen-slider {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 100% !important;
+  height: 20px !important;
+  background: transparent !important;
+  outline: none !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 4px 0 !important;
+  cursor: pointer;
+}
+
+.spen-root input[type="range"].spen-slider::-webkit-slider-runnable-track {
+  width: 100% !important;
+  height: 6px !important;
+  border-radius: 99px !important;
+  background: rgba(148, 163, 184, 0.35) !important;
+}
+
+.spen-root input[type="range"].spen-slider::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  border: 2.5px solid var(--spen-accent) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2) !important;
+  cursor: pointer;
+  margin-top: -6px !important;
+}
+
+.spen-root input[type="range"].spen-slider::-moz-range-thumb {
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  border: 2.5px solid var(--spen-accent) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2) !important;
+  cursor: pointer;
+}
+
+.spen-root button.spen-switch {
+  width: 38px !important;
+  height: 22px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  min-height: 22px !important;
+  padding: 0 !important;
+  border-radius: 99px !important;
+  background: rgba(148, 163, 184, 0.45) !important;
+}
+
+.spen-root button.spen-switch.is-on {
+  background: var(--spen-accent) !important;
+}
+
+.spen-root button.spen-menu-item {
+  width: 100%;
+  padding: 9px 10px !important;
+  background: transparent !important;
+  color: var(--spen-fg) !important;
+}
+
+.spen-root button.spen-menu-item:hover {
+  background: var(--spen-hover) !important;
+}
+
+.spen-root button.spen-thumb-btns,
+.spen-root .spen-thumb-btns button {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: var(--spen-fg) !important;
+}
+
+.spen-root button.spen-sel-btn {
+  min-width: 32px !important;
+  height: 32px !important;
+  padding: 0 7px !important;
+  background: transparent !important;
+  color: var(--spen-fg) !important;
+}
+
+.spen-root button.spen-fav-del {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  padding: 0 !important;
+  background: var(--spen-surface-solid) !important;
+  color: var(--spen-muted) !important;
+}
+
+/* Also adjust toolbar top offset to sit neatly below the 46px header */
+.spen-toolbar-dock.dock-top {
+  top: 56px;
+}
+
+/* Compact phone/portrait tablet polish */
+@media (max-width: 640px) {
+  .spen-toolbar-dock.dock-top,
+  .spen-toolbar-dock.dock-bottom {
+    max-width: calc(100% - 14px);
+    overflow-x: auto;
+    padding: 4px 6px;
+  }
+
+  .spen-root button.spen-tool-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    max-width: 36px;
+    min-height: 36px;
+    max-height: 36px;
+  }
+}

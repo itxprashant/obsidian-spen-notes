@@ -1,0 +1,9 @@
+{
+  "id": "spen-notes",
+  "name": "S Pen Notes",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Samsung Notes-inspired handwriting, sketching, and PDF annotation studio designed for S Pen tablets and desktop.",
+  "author": "Prashant",
+  "isDesktopOnly": false
+}
