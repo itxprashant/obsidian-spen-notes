@@ -143,8 +143,12 @@ export class SpenNoteView extends TextFileView {
   private transformCorner: number = -1;
   private transformCurAngle = 0;
 
-  // Hover cursor
+  // Hover cursor & S Pen barrel button state
   private hoverPos: { x: number; y: number; visible: boolean } = { x: 0, y: 0, visible: false };
+  private barrelHeld = false;
+  private penContactDown = false;
+  private lastPenUpTime = 0;
+  private syntheticEraseActive = false;
 
   // Ruler
   private ruler: RulerState = { visible: false, x: 420, y: 380, angle: 0, length: 420 };
@@ -762,16 +766,28 @@ export class SpenNoteView extends TextFileView {
     ) {
       ctx.save();
       const { x, y } = this.hoverPos;
-      if (this.toolState.activeTool === "eraser") {
+      const spenAction = this.host.getSettings().spenButtonAction;
+      const effectiveHoverTool =
+        this.barrelHeld && spenAction !== "none" ? spenAction : this.toolState.activeTool;
+
+      if (effectiveHoverTool === "eraser") {
         const r = this.toolState.eraserSize * this.zoom;
-        ctx.strokeStyle = darkUi ? "rgba(255,255,255,0.75)" : "rgba(15,23,42,0.55)";
-        ctx.fillStyle = darkUi ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.06)";
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = this.barrelHeld
+          ? "#2563EB"
+          : darkUi
+            ? "rgba(255,255,255,0.75)"
+            : "rgba(15,23,42,0.55)";
+        ctx.fillStyle = this.barrelHeld
+          ? "rgba(37,99,235,0.12)"
+          : darkUi
+            ? "rgba(255,255,255,0.08)"
+            : "rgba(15,23,42,0.06)";
+        ctx.lineWidth = this.barrelHeld ? 1.8 : 1.4;
         ctx.beginPath();
         ctx.arc(x, y, Math.max(4, r), 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-      } else if (this.toolState.activeTool === "pen") {
+      } else if (effectiveHoverTool === "pen") {
         const r = Math.max(2.5, (this.toolState.penSize * this.zoom) / 2);
         ctx.fillStyle = this.toolState.penColor;
         ctx.globalAlpha = 0.72;
@@ -782,7 +798,7 @@ export class SpenNoteView extends TextFileView {
         ctx.strokeStyle = "#FFFFFF";
         ctx.lineWidth = 1;
         ctx.stroke();
-      } else if (this.toolState.activeTool === "highlighter") {
+      } else if (effectiveHoverTool === "highlighter") {
         const h = Math.max(8, this.toolState.highlighterSize * this.zoom);
         ctx.fillStyle = this.toolState.highlighterColor;
         ctx.globalAlpha = 0.45;
@@ -802,15 +818,20 @@ export class SpenNoteView extends TextFileView {
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
 
-    const isBarrelEraser = (e: PointerEvent): boolean => {
+    const BARREL_MASK = 2 | 32 | 64; // secondary (2), stylus primary (32), stylus secondary (64)
+    const isBarrelEvent = (e: PointerEvent): boolean => {
+      if (e.pointerType === "eraser") return true;
+      if (e.pointerType !== "pen") return false;
+      return e.button === 5 || e.button === 2 || (e.buttons & BARREL_MASK) !== 0;
+    };
+    const isBarrelActive = (e: PointerEvent): boolean => {
       const action = this.host.getSettings().spenButtonAction;
       if (action === "none") return false;
-      if (e.pointerType === "eraser") return true;
-      // Android WebView reports S Pen side button as button 2 or 5 (buttons mask 2 or 32)
-      return e.pointerType === "pen" && (e.button === 5 || e.button === 2 || (e.buttons & 34) !== 0);
+      return isBarrelEvent(e) || (e.pointerType === "pen" && this.barrelHeld);
     };
 
     el.addEventListener("contextmenu", (e) => e.preventDefault());
+    el.addEventListener("auxclick", (e) => e.preventDefault());
 
     el.addEventListener("pointerdown", (e: PointerEvent) => {
       const loc = getLocal(e);
@@ -819,7 +840,16 @@ export class SpenNoteView extends TextFileView {
       const now = performance.now();
 
       if (isPen) {
+        e.preventDefault();
         this.lastPenTime = now;
+        this.penContactDown = true;
+        // If we were erasing via Samsung WebView's hover-button path, finalize it cleanly first
+        if (this.syntheticEraseActive) {
+          this.syntheticEraseActive = false;
+          this.finishErase();
+        }
+        const evBarrel = isBarrelEvent(e);
+        if (evBarrel) this.barrelHeld = true;
       }
 
       // Close open popovers smoothly when writing starts
@@ -918,7 +948,7 @@ export class SpenNoteView extends TextFileView {
       }
 
       // 4) Determine effective tool (supports S Pen side button quick-eraser/lasso!)
-      const barrel = isBarrelEraser(e);
+      const barrel = isBarrelActive(e);
       let tool = this.toolState.activeTool;
       if (barrel) {
         tool = this.host.getSettings().spenButtonAction === "lasso" ? "lasso" : "eraser";
@@ -945,6 +975,72 @@ export class SpenNoteView extends TextFileView {
     el.addEventListener("pointermove", (e: PointerEvent) => {
       const loc = getLocal(e);
       const isPen = e.pointerType === "pen" || e.pointerType === "eraser";
+      if (isPen) {
+        const now = performance.now();
+        const explicitBarrel =
+          e.pointerType === "eraser" ||
+          (e.buttons & BARREL_MASK) !== 0 ||
+          e.button === 2 ||
+          e.button === 5;
+        // Samsung Galaxy Tab + Android WebView quirk: holding the S Pen side button
+        // sends `pointermove` with `buttons === 1, pressure === 0` and omits `pointerdown`.
+        const samsungBarrel =
+          !this.penContactDown &&
+          e.pointerType === "pen" &&
+          (e.buttons & 1) !== 0 &&
+          e.pressure === 0 &&
+          now - this.lastPenUpTime > 120;
+        const nextBarrel = explicitBarrel || samsungBarrel;
+        const barrelChanged = nextBarrel !== this.barrelHeld;
+        this.barrelHeld = nextBarrel;
+        if (barrelChanged) this.markLiveDirty();
+
+        const spenAction = this.host.getSettings().spenButtonAction;
+        const canBarrelErase =
+          spenAction === "eraser" &&
+          !this.toolState.canvasLocked &&
+          !this.toolState.readOnly;
+
+        // Mid-stroke S Pen side button press: cancel partial ink and switch straight to eraser!
+        if (
+          explicitBarrel &&
+          this.activeStroke &&
+          this.activeStrokePointerId === e.pointerId &&
+          canBarrelErase
+        ) {
+          const w = this.screenToWorld(loc.x, loc.y);
+          const ph = this.worldToPage(w.x, w.y);
+          this.cancelActiveStroke();
+          this.beginErase(e.pointerId, ph.pageIndex, { x: ph.x, y: ph.y });
+          this.hoverPos = { x: loc.x, y: loc.y, visible: true };
+          this.markLiveDirty();
+          return;
+        }
+
+        // Samsung WebView dropped-pointerdown path: erase seamlessly while side button is held!
+        if (samsungBarrel && canBarrelErase) {
+          const w = this.screenToWorld(loc.x, loc.y);
+          const ph = this.worldToPage(w.x, w.y);
+          if (!this.syntheticEraseActive) {
+            this.syntheticEraseActive = true;
+            this.clearSelection();
+            this.beginErase(e.pointerId, ph.pageIndex, { x: ph.x, y: ph.y });
+          } else {
+            this.continueErase({ x: ph.x, y: ph.y });
+          }
+          this.lastPenTime = now;
+          this.hoverPos = { x: loc.x, y: loc.y, visible: true };
+          this.markLiveDirty();
+          return;
+        }
+
+        // Released side button after synthetic erase -> commit as one undoable step!
+        if (this.syntheticEraseActive && !samsungBarrel) {
+          this.syntheticEraseActive = false;
+          this.finishErase();
+        }
+      }
+
       if (isPen && !this.toolState.canvasLocked) {
         this.lastPenTime = performance.now();
         this.hoverPos = { x: loc.x, y: loc.y, visible: true };
@@ -1047,6 +1143,14 @@ export class SpenNoteView extends TextFileView {
     });
 
     const endPointer = (e: PointerEvent) => {
+      if (e.pointerType === "pen" || e.pointerType === "eraser") {
+        this.penContactDown = false;
+        this.lastPenUpTime = performance.now();
+        if (this.syntheticEraseActive) {
+          this.syntheticEraseActive = false;
+          this.finishErase();
+        }
+      }
       if (this.rulerDragPointerId === e.pointerId) {
         this.rulerDragPointerId = null;
         this.rulerDragMode = "none";
@@ -1098,8 +1202,16 @@ export class SpenNoteView extends TextFileView {
     el.addEventListener("pointerup", endPointer);
     el.addEventListener("pointercancel", endPointer);
     el.addEventListener("pointerleave", (e) => {
-      if (e.pointerType === "pen" || e.pointerType === "mouse") {
+      if (e.pointerType === "pen" || e.pointerType === "eraser" || e.pointerType === "mouse") {
         this.hoverPos.visible = false;
+        if (e.pointerType === "pen" || e.pointerType === "eraser") {
+          this.penContactDown = false;
+          this.barrelHeld = false;
+          if (this.syntheticEraseActive) {
+            this.syntheticEraseActive = false;
+            this.finishErase();
+          }
+        }
         this.markLiveDirty();
       }
     });

@@ -55,6 +55,7 @@ src/
 9. **Compact `.spen` files:** Keep runtime caches (`_bbox`) stripped in `serializeDocument()` and rebuilt in `deserializeDocument()`.
 10. **Highlighter layering:** Always render highlighters beneath regular pen strokes in `renderFullPage()`, using `multiply` on light paper and translucent `source-over` on dark paper.
 11. **Secrets & device identifiers:** Never commit `data.json`, vault notes, ADB serials, or local IP addresses. Keep `data.json` and `main.js` gitignored.
+12. **Samsung WebView S Pen side-button quirk (`SM_X400`):** Android WebView omits `pointerdown`/`pointerup` and reports `pointermove` with `buttons === 1, pressure === 0` (instead of `buttons & 32`) while the S Pen side button is held. Keep the `syntheticEraseActive` fallback in `src/view.ts` (alongside explicit `pointerType === "eraser"` and `button === 2 | 5` / `buttons & (2 | 32 | 64)` checks) and finalize it on release, `pointerup`, or `pointerleave`.
 
 ## Release / Verification Checklist
 
